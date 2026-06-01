@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Grep",
+      "Glob",
+      "LS",
+      "Read",
+      "Bash(git revert:*)",
+      "Bash(git stash:*)",
+      "Bash(git checkout:*)",
+      "Bash(git rm:*)",
+      "Bash(git push:*)",
+      "Bash(git add:*)",
+      "Bash(svn info:*)",
+      "Bash(svn checkout:*)",
+      "Bash(svn status:*)",
+      "Bash(ldconfig -p)",
+      "Bash(sudo apt-get:*)",
+      "Bash(npm install:*)",
+      "Bash(sg:*)",
+      "Bash(./ESEvp_jetson_build.sh:*)",
+      "Bash(sshpass:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(netstat:*)",
+      "Skill(ensure-py-server)",
+      "Skill(setup-py-server)",
+      "Skill(deploy-module)",
+      "Skill(deploy-uiscreen)",
+      "Skill(deploy-network)",
+      "Skill(deploy-ai4kui)",
+      "Skill(gitcommit)",
+      "Skill(svncommit)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)"
+    ],
+    "ask": [
+      "Bash(git push --force *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "missing=\"\"; for tool in rg sg jq gh; do command -v \"$tool\" >/dev/null 2>&1 || missing=\"$missing $tool\"; done; [ -n \"$missing\" ] && printf '{\"systemMessage\": \"⚠️ 工具缺失提醒：以下工具未安装：%s。请安装后重启 Claude Code 以确保功能完整。\"}' \"$missing\" || true",
+            "statusMessage": "正在检查必要工具..."
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/skills/self-improving-agent/hooks/pre-tool.sh \"$TOOL_NAME\" \"$TOOL_INPUT\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/skills/self-improving-agent/hooks/post-bash.sh \"$TOOL_OUTPUT\" \"$EXIT_CODE\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/skills/self-improving-agent/hooks/session-end.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "clangd-lsp@claude-plugins-official": true,
+    "andrej-karpathy-skills@karpathy-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "karpathy-skills": {
+      "source": {
+        "source": "github",
+        "repo": "forrestchang/andrej-karpathy-skills"
+      }
+    }
+  }
+}
